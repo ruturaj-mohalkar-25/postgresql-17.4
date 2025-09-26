@@ -1198,6 +1198,14 @@ extern void _bt_parallel_primscan_schedule(IndexScanDesc scan,
 										   BlockNumber prev_scan_page);
 
 /*
+* GUC parameters
+*/
+extern bool btree_leaf_prefetch;
+extern bool btree_binsrch_linear;
+extern int btree_binsrch_linear_threshold;
+
+
+/*
  * prototypes for functions in nbtdedup.c
  */
 extern void _bt_dedup_pass(Relation rel, Buffer buf, IndexTuple newitem,

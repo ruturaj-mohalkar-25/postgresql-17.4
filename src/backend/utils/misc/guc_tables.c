@@ -111,6 +111,14 @@ extern bool trace_syncscan;
 extern bool optimize_bounded_sort;
 #endif
 
+
+/*
+* GUC local variables for nbtree.h
+*/
+extern bool btree_leaf_prefetch;
+extern bool btree_binsrch_linear;
+extern int btree_binsrch_linear_threshold;
+
 /*
  * Options for enum values defined in this module.
  *
@@ -2025,6 +2033,26 @@ struct config_bool ConfigureNamesBool[] =
 		false,
 		NULL, NULL, NULL
 	},
+	{
+		{"btree_leaf_prefetch", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Enables lookahead prefetch of sibling leaf pages during B-Tree range scans."),
+			NULL,
+			0
+		},
+		&btree_leaf_prefetch,
+		false,
+		NULL, NULL, NULL
+	},
+	{
+		{"btree_binsrch_linear", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("Uses a linear scan on tiny B-Tree leaf pages instead of binary search."),
+			NULL,
+			0
+		},
+		&btree_binsrch_linear,
+		false,
+		NULL, NULL, NULL
+	},
 
 	/* End-of-list marker */
 	{
@@ -3650,6 +3678,21 @@ struct config_int ConfigureNamesInt[] =
 		},
 		&scram_sha_256_iterations,
 		SCRAM_SHA_256_DEFAULT_ITERATIONS, 1, INT_MAX,
+		NULL, NULL, NULL
+	},
+
+	/*
+	* GCU to set threshold for switching from binary search to linear search
+	*/
+
+	{
+		{"btree_binsrch_linear_threshold", PGC_USERSET, DEVELOPER_OPTIONS,
+			gettext_noop("The number of items (<=) in a leaf page for which a linear scan is used instead of a binary search."),
+			NULL,
+			0
+		},
+		&btree_binsrch_linear_threshold,
+		4, 1, 32,
 		NULL, NULL, NULL
 	},
 

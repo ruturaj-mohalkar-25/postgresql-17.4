@@ -366,6 +366,37 @@ _bt_binsrch(Relation rel,
 	if (unlikely(high < low))
 		return low;
 
+
+	if (btree_binsrch_linear && P_ISLEAF(opaque))
+	{
+		int num_items = high - low + 1;
+
+		if(num_items>=2 && num_items <= btree_binsrch_linear_threshold){
+			cmpval = key->nextkey ? 0 : 1;
+			if(!key->backward){
+				for (OffsetNumber off = low; off <= high; off = OffsetNumberNext(off))
+				{
+					result = _bt_compare(rel, key, page, off);
+
+					if (result < cmpval){
+						return off;
+					}
+				}
+				return OffsetNumberNext(high);
+			}
+			else{
+				for (OffsetNumber off = high; off >= low; off = OffsetNumberPrev(off))
+				{
+					result = _bt_compare(rel, key, page, off);
+
+					if (result >= cmpval){
+						return off;
+					}
+				}
+				return OffsetNumberPrev(low);
+			}
+		}
+	}
 	/*
 	 * Binary search to find the first key on the page >= scan key, or first
 	 * key > scankey when nextkey is true.
@@ -1935,6 +1966,25 @@ _bt_readpage(IndexScanDesc scan, ScanDirection dir, OffsetNumber offnum,
 		so->currPos.firstItem = itemIndex;
 		so->currPos.lastItem = MaxTIDsPerBTreePage - 1;
 		so->currPos.itemIndex = MaxTIDsPerBTreePage - 1;
+	}
+
+	/*
+	Leaf page lookahead prefetch
+	*/
+
+	if (btree_leaf_prefetch && P_ISLEAF(opaque) && pstate.continuescan)
+	{
+		BlockNumber next_block = InvalidBlockNumber;
+
+		if (ScanDirectionIsForward(dir))
+			next_block = opaque->btpo_next;
+		else
+			next_block = opaque->btpo_prev;
+
+		if (BlockNumberIsValid(next_block) && next_block != NULL){
+			PrefetchBuffer(scan->indexRelation, MAIN_FORKNUM, next_block);
+		}
+	
 	}
 
 	return (so->currPos.firstItem <= so->currPos.lastItem);
